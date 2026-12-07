@@ -6,6 +6,14 @@
 <section class="panel"><h2>Game zone</h2><div class="games"><article class="game"><div class="emoji">⚡</div><h3>Reaction Rush</h3><p>Wait for gold, then tap fast.</p><button data-game="reaction">Play free</button></article><article class="game"><div class="emoji">🎯</div><h3>Gold Hunt</h3><p>Catch targets in 15 seconds.</p><button data-game="hunt">Play free</button></article><article class="game"><div class="emoji">🧠</div><h3>Memory Match</h3><p>Find the six matching pairs.</p><button data-game="memory">Play free</button></article></div></section>
 <script>
 document.querySelector('.games').insertAdjacentHTML('beforeend', `<article class="game"><div class="emoji">⚽</div><h3>Vole Free Kick</h3><p>Curve the ball and beat the goalkeeper!</p><button onclick="location.href='free-kick.html'">Play free</button></article>`);
+window.addEventListener('pageshow',()=>{
+  names.freeKick='Vole Free Kick';
+  try{
+    const saved=JSON.parse(localStorage.getItem('volepi-v2-guest'));
+    if(saved)state={...state,...saved};
+  }catch(e){}
+  render();
+});
 </script>
 <section class="panel" id="play" hidden><div class="row"><h2 id="gameTitle">Game</h2><button id="close" class="secondary">Close</button></div><p id="gameInfo" role="status"></p><div id="arena"></div></section>
 <section class="panel"><h2>Daily missions</h2><p class="muted">Reset each local calendar day · XP only, no monetary value</p><div id="missions"></div></section>
