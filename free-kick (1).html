@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vole Free Kick | VolePi Gaming</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--gold:#ffcf59;--muted:#c7b9e1}body{margin:0;font:15px system-ui,sans-serif;background:radial-gradient(ellipse at top,#382066,#100b20 60%);color:#fff;min-height:100vh}main{max-width:670px;margin:auto;padding:14px 12px 28px}header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}a{color:var(--muted);text-decoration:none;font-size:13px}h1{margin:0;font-size:26px;letter-spacing:-1px;font-weight:900}h1 span{color:var(--gold)}small{color:var(--muted)}.brand{font-size:10px;letter-spacing:2px;color:var(--gold);font-weight:800}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.stat{border:1px solid #ffffff1b;background:#211538;border-radius:12px;padding:8px 4px;text-align:center}.stat small{display:block;font-size:10px;letter-spacing:1px}.stat strong{font-size:20px;font-variant-numeric:tabular-nums}.gold{color:var(--gold)}.arena{position:relative;border-radius:18px;overflow:hidden;border:1px solid #9c78da66;box-shadow:0 12px 28px #0008;background:#19334e}canvas{display:block;width:100%;aspect-ratio:4/4.6;touch-action:pan-y}#message{position:absolute;top:10px;left:12px;right:12px;text-align:center;font-weight:800;font-size:14px;text-shadow:0 2px 4px #000;pointer-events:none}#badge{position:absolute;bottom:10px;left:10px;background:#10182ccc;border:1px solid #ffffff38;border-radius:9px;padding:6px 10px;font-size:11px;pointer-events:none}.panel{margin-top:12px;background:#211538;border:1px solid #ffffff1d;border-radius:16px;padding:12px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px}.controls label{color:#e4d9ff;font-size:12px;display:flex;justify-content:space-between;gap:5px}.controls label b{color:var(--gold)}input[type=range]{width:100%;accent-color:#ffcf59;margin:5px 0 8px;min-height:24px}.buttons{display:flex;gap:8px;margin-top:4px}button{border:0;border-radius:12px;padding:13px 15px;font-weight:900;font-size:14px;cursor:pointer;touch-action:manipulation;color:#211532;background:var(--gold)}button:disabled{opacity:.5;cursor:default}#shoot{flex:1;background:linear-gradient(110deg,#ffe384,#e7a628);font-size:17px}#restart,#sound{background:#403060;color:#fff;border:1px solid #ffffff22}p{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0 0}.shared{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;margin:10px 0;background:#261b40;border:1px solid #ffffff18;border-radius:12px;font-size:12px;color:#e8dafa}.shared strong{color:var(--gold);font-size:17px}.foot{text-align:center;color:#a994cf;margin:12px 0 0;font-size:11px}.sr{position:absolute;width:1px;height:1px;clip:rect(0,0,0,0);overflow:hidden}@media(min-width:520px){canvas{aspect-ratio:4/3.6}}
+</style>
+</head>
+<body><main>
+<header><div><div class="brand">VOLEPI GAMING</div><h1>VOLE <span>FREE KICK</span></h1></div><a href="/">‹ Oyun merkezi</a></header>
+<div class="stats"><div class="stat"><small>SEVİYE</small><strong id="level">1</strong></div><div class="stat"><small>GOL</small><strong id="score">0</strong></div><div class="stat"><small>HAK</small><strong id="lives">5</strong></div><div class="stat"><small>REKOR</small><strong id="best" class="gold">0</strong></div></div>
+<div class="arena"><canvas id="field" aria-label="Kaleci, baraj ve hedef bulunan futbol sahası"></canvas><div id="message" role="status" aria-live="polite">Barajı aş, kaleciyi geç!</div><div id="badge">🟡 <span id="coins">0</span> oyun puanı</div></div>
+<div class="shared"><span>🏆 VolePi ortak XP</span><strong id="sharedxp">0 XP</strong></div><section class="panel" aria-label="Şut kontrolleri"><div class="controls">
+<div><label for="aim">Yön <b id="aimv">Orta</b></label><input id="aim" type="range" min="-100" max="100" value="85"></div>
+<div><label for="height">Yükseklik <b id="heightv">88%</b></label><input id="height" type="range" min="15" max="100" value="88"></div>
+<div><label for="curve">Falso <b id="curvev">Sağ</b></label><input id="curve" type="range" min="-100" max="100" value="45"></div>
+<div><label for="power">Güç <b id="powerv">80%</b></label><input id="power" type="range" min="25" max="100" value="78"></div>
+</div><div class="buttons"><button id="shoot">⚽ ŞUT ÇEK</button><button id="sound" aria-label="Sesi aç veya kapat" aria-pressed="true">🔊</button><button id="restart" aria-label="Oyunu yeniden başlat">↻</button></div>
+<p>Kalede istediğin noktaya dokunarak nişan al. Falsonu ve gücünü ayarla, ardından şut çek. 3 golde bir seviye atla; kaçan her şut bir hakkını götürür. Her gol 10 skor puanı ve 1 XP kazandırır.</p></section><div class="foot">Ücretsiz arcade futbol • Puanlar gerçek Pi değildir.</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), c=$('field'), ctx=c.getContext('2d');
+const W=420,H=460, goalZ=20, wallZ=8; let level=1,score=0,lives=5,coins=0,best=0,sound=true,mode='ready',flight=null,keeper=0,clock=0,last=0,timeout=0,audio=null;
+try{best=Number(localStorage.getItem('voleFreeKickBest')||0)||0;coins=Number(localStorage.getItem('voleFreeKickCoins')||0)||0}catch(e){}
+
+// Same-device score integration with VolePi Gaming 2.0.
+const sharedKey='volepi-v2-guest', day=()=>new Date().toLocaleDateString('en-CA');
+let countedMatch=false, countedDay='', sharedXP=0;
+function readShared(){
+  let saved={};
+  try{let x=JSON.parse(localStorage.getItem(sharedKey)); if(x&&typeof x==='object'&&!Array.isArray(x))saved=x}catch(e){}
+  let st={xp:0,played:0,best:{},day:day(),daily:0,points:0,types:[],claimed:[],...saved};
+  if(!st.best||typeof st.best!=='object'||Array.isArray(st.best))st.best={};
+  if(!Array.isArray(st.types))st.types=[];
+  if(!Array.isArray(st.claimed))st.claimed=[];
+  for(let k of ['xp','played','daily','points'])st[k]=Math.max(0,Number(st[k])||0);
+  if(st.day!==day())Object.assign(st,{day:day(),daily:0,points:0,types:[],claimed:[]});
+  return st;
+}
+function recordShared(win,resolved=true){
+  let st=readShared(),today=day();
+  st.best.freeKick=Math.max(Number(st.best.freeKick)||0,best*10);
+  if(resolved){
+    if(!countedMatch){st.played++;countedMatch=true}
+    if(countedDay!==today){st.daily++;countedDay=today}
+    if(!st.types.includes('freeKick'))st.types.push('freeKick');
+    if(win){st.points+=10;st.xp+=1}
+  }
+  sharedXP=st.xp;
+  try{localStorage.setItem(sharedKey,JSON.stringify(st))}catch(e){}
+}
+window.addEventListener('pageshow',()=>{sharedXP=readShared().xp;update()});
+recordShared(false,false);
+
+const controls=['aim','height','curve','power'];const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function project(x,y,z){const s=1/(1+z*.13);return {x:W/2+x*49*s,y:111+(H-155)*s-y*49*s,s}}
+function path(points,fill,stroke,width=1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function line(a,b,color,width=1){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+function circle(x,y,r,color){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+function resize(){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
+new ResizeObserver(resize).observe(c);resize();
+function walls(){let n=Math.min(5,2+level);return Array.from({length:n},(_,i)=>({x:(i-(n-1)/2)*.62+Math.sin(level*1.7)*.38,z:wallZ}))}
+function settings(){return {x:+$('aim').value/100*3.45,y:+$('height').value/100*2.55,curve:+$('curve').value/100*2.6,p:+$('power').value/100}}
+function coord(s,t){return {x:s.x*t+Math.sin(Math.PI*t)*s.curve,y:s.y*t+(5.1*s.p)*t*(1-t)+.11*(1-t),z:goalZ*t}}
+function pitch(){let bg=ctx.createLinearGradient(0,0,0,155);bg.addColorStop(0,'#0c1734');bg.addColorStop(1,'#364a72');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);for(let i=0;i<3;i++){ctx.fillStyle=['#162742','#253656','#182944'][i];ctx.fillRect(0,42+i*23,W,19);for(let j=0;j<66;j++){let x=(j*27+i*7)%W,y=47+i*23+(j%3)*4;circle(x,y,1.5,['#dbb974','#e4e8ff','#775da8','#adcecb'][j%4])}}
+for(let x of [20,400]){line({x,y:20},{x,y:113},'#75829d',2);ctx.fillStyle='#ffffdb';ctx.fillRect(x-11,18,22,5)}
+ctx.fillStyle='#28683b';ctx.fillRect(0,112,W,H-112);
+for(let z=0;z<50;z+=4){let a=project(-30,0,z),b=project(30,0,z),d=project(-30,0,z+4),e=project(30,0,z+4);path([a,b,e,d],z%8===0?'#2c8b46':'#24783e')}
+const mark='#b3e8b4aa';for(let x of [-5.7,5.7])line(project(x,0,0),project(x,0,25),mark,1.4);line(project(-5.7,0,13),project(5.7,0,13),mark,1.4);line(project(-8,0,20),project(8,0,20),mark,1.7);
+}
+function goal(){const a=project(-3.65,0,20),b=project(3.65,0,20),d=project(-3.65,2.5,20),e=project(3.65,2.5,20),f=project(-3.65,2.5,22),g=project(3.65,2.5,22);path([a,b,e,d],'#e0f0ff10');path([d,e,g,f],'#e1efff22');for(let i=-3.6;i<=3.7;i+=.45)line(project(i,0,20),project(i,2.5,22),'#e5efff65',.6);for(let y=.3;y<2.5;y+=.35)line(project(-3.65,y,20),project(3.65,y,20),'#e5efff65',.6);line(a,d,'#f7f7ef',3);line(d,e,'#f7f7ef',3);line(e,b,'#f7f7ef',3)}
+function player(x,z,jersey,gk=false){const base=project(x,0,z),s=base.s*49;ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(base.x,base.y,s*.36,s*.1,0,0,Math.PI*2);ctx.fill();line(project(x-.13,.68,z),project(x-.2,.05,z),'#151831',s*.14);line(project(x+.13,.68,z),project(x+.22,.05,z),'#151831',s*.14);line(project(x-.25,1.35,z),project(x-(gk?.56:.28),gk?1.12:.75,z),'#c58d6b',s*.13);line(project(x+.25,1.35,z),project(x+(gk?.56:.28),gk?1.12:.75,z),'#c58d6b',s*.13);path([project(x-.25,1.45,z),project(x+.25,1.45,z),project(x+.18,.73,z),project(x-.18,.73,z)],jersey);let head=project(x,1.68,z);circle(head.x,head.y,s*.17,'#dca17c');circle(head.x,head.y-s*.08,s*.15,'#211826')}
+function ball(p){let a=project(p.x,p.y,p.z),shadow=project(p.x,0,p.z),r=Math.max(2.8,8.5*a.s);ctx.fillStyle='#081c1366';ctx.beginPath();ctx.ellipse(shadow.x,shadow.y,r,Math.max(1,r*.3),0,0,Math.PI*2);ctx.fill();circle(a.x,a.y,r,'#fff');circle(a.x,a.y,r*.36,'#21253a');for(let i=0;i<5;i++){let t=i*Math.PI*2/5;circle(a.x+Math.cos(t)*r*.67,a.y+Math.sin(t)*r*.67,r*.2,'#25283e')}}
+function preview(){let s=settings(), target=project(s.x,s.y,goalZ);ctx.strokeStyle='#ffe77f';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(target.x,target.y,6,0,Math.PI*2);ctx.stroke();line({x:target.x-10,y:target.y},{x:target.x+10,y:target.y},'#ffe77f');line({x:target.x,y:target.y-10},{x:target.x,y:target.y+10},'#ffe77f');for(let i=1;i<=17;i++){let a=coord(s,i/18),p=project(a.x,a.y,a.z);circle(p.x,p.y,Math.max(1,2.8*p.s),'#ffe77faa')}}
+function draw(){ctx.setTransform(c.width/W,0,0,c.height/H,0,0);pitch();goal();player(keeper,19.75,'#ffb52e',true);walls().forEach(w=>player(w.x,w.z,'#9b71e4'));if(mode==='ready')preview();let b=flight?coord(flight.s,flight.t):{x:0,y:.11,z:0};ball(b);if(mode==='over'){ctx.fillStyle='#100b20b9';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ffda71';ctx.font='900 32px system-ui';ctx.fillText('MAÇ BİTTİ',W/2,H/2-10);ctx.fillStyle='#fff';ctx.font='700 18px system-ui';ctx.fillText(score+' gol • Yeniden başla',W/2,H/2+25)}}
+function update(){$('sharedxp').textContent=sharedXP+' XP';for(const [k,v] of Object.entries({level,score,lives,coins,best}))$(k).textContent=v;let s=settings();$('aimv').textContent=Math.abs(s.x)<.2?'Orta':s.x<0?'Sol':'Sağ';$('heightv').textContent=$('height').value+'%';$('curvev').textContent=Math.abs(s.curve)<.1?'Düz':s.curve<0?'Sol':'Sağ';$('powerv').textContent=$('power').value+'%';$('shoot').disabled=mode!=='ready';controls.forEach(k=>$(k).disabled=mode!=='ready')}
+function beep(win){if(!sound)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();for(let i=0;i<(win?3:1);i++){let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.095;o.type='triangle';o.frequency.value=win?[440,554,660][i]:140;g.gain.setValueAtTime(.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.19)}if(win){let buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*.65),audio.sampleRate),d=buffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length)*.035;let src=audio.createBufferSource();src.buffer=buffer;src.connect(audio.destination);src.start()}}catch(e){}}
+function finish(result){if(mode!=='flight')return;mode='result';let win=result==='GOL!';if(win){score++;coins+=10;if(score%3===0){level++;result+=' • Seviye '+level}best=Math.max(best,score);try{localStorage.setItem('voleFreeKickBest',best);localStorage.setItem('voleFreeKickCoins',coins)}catch(e){}}else lives--;recordShared(win);beep(win);$('message').textContent=result;update();timeout=setTimeout(()=>{flight=null;mode=lives>0?'ready':'over';$('message').textContent=lives>0?'Yeni şut hazır!':'Bitti! Yeniden başlamak için ↻';update()},1050)}
+function kick(){if(mode!=='ready')return;let s=settings();mode='flight';flight={s,t:0,checked:false};$('message').textContent='Şut!';if(sound){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}}update()}
+function frame(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;clock+=dt;keeper=Math.sin(clock*(1.05+level*.16))*2.6;if(mode==='flight'){let f=flight;f.t=Math.min(1,f.t+dt*(.75+f.s.p*.78));if(f.t>=wallZ/goalZ&&!f.checked){f.checked=true;let w=coord(f.s,wallZ/goalZ);if(w.y<1.81&&walls().some(d=>Math.abs(d.x-w.x)<.37)){f.t=wallZ/goalZ;finish('BARAJ!');}}if(mode==='flight'&&f.t>=1){let p=coord(f.s,1);if(f.s.p<.44)finish('ZAYIF ŞUT!');else if(Math.abs(p.x)>3.53||p.y>2.39)finish('AUT!');else if(Math.abs(p.x-keeper)<.62+level*.025&&p.y<1.95)finish('KALECİ KURTARDI!');else finish('GOL!')}}draw();requestAnimationFrame(frame)}
+function aimAt(e){if(mode!=='ready')return;let r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H,s=project(0,0,goalZ);if(Math.abs(px-W/2)>75||py<s.y-55||py>s.y+20)return;$('aim').value=clamp(Math.round((px-W/2)/(49*s.s)/3.45*100),-100,100);$('height').value=clamp(Math.round((s.y-py)/(49*s.s)/2.55*100),15,100);update()}
+controls.forEach(k=>$(k).addEventListener('input',update));c.addEventListener('pointerdown',aimAt);$('shoot').addEventListener('click',kick);$('sound').addEventListener('click',()=>{sound=!sound;$('sound').textContent=sound?'🔊':'🔇';$('sound').setAttribute('aria-pressed',sound)});$('restart').addEventListener('click',()=>{clearTimeout(timeout);countedMatch=false;countedDay='';level=1;score=0;lives=5;mode='ready';flight=null;$('message').textContent='Barajı aş, kaleciyi geç!';update()});update();requestAnimationFrame(frame);
+</script></body></html>
