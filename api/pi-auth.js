@@ -23,9 +23,45 @@ module.exports = async function(req, res) {
     if (typeof user.username !== 'string' || typeof user.uid !== 'string')
       return res.status(401).json({error: 'Invalid identity'});
 
-    return res.status(200).json({username: user.username});
+    const url = process.env.UPSTASH_REDIS_REST_URL;
+    const secret = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+    if (!url || !secret)
+      return res.status(503).json({error: 'Database not configured'});
+
+    const now = new Date().toISOString();
+    const key = 'volepi:user:' + user.uid;
+
+    const saved = await fetch(url + '/pipeline', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + secret,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify([
+        ['HSETNX', key, 'createdAt', now],
+        ['HSET', key, 'uid', user.uid,
+          'username', user.username,
+          'lastLogin', now],
+        ['SADD', 'volepi:users', user.uid]
+      ]),
+      signal: AbortSignal.timeout(10000)
+    });
+
+    if (!saved.ok)
+      return res.status(503).json({error: 'Database unavailable'});
+
+    const data = await saved.json();
+
+    if (!Array.isArray(data) || data.length !== 3 ||
+        data.some(item => item.error))
+      return res.status(503).json({error: 'Registration failed'});
+
+    return res.status(200).json({
+      username: user.username
+    });
 
   } catch {
-    return res.status(502).json({error: 'Pi API unavailable'});
+    return res.status(502).json({error: 'Service unavailable'});
   }
 };
