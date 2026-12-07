@@ -21,5 +21,57 @@ function start(id){stop();$('play').hidden=false;$('gameTitle').textContent=name
 if(id==='hunt'){let hits=0,target=-1;const grid=document.createElement('div');grid.className='tiles';const buttons=[];function next(){let n;do{n=Math.floor(Math.random()*9)}while(n===target);target=n;buttons.forEach((b,i)=>{b.textContent=i===target?'★':'·';b.classList.toggle('active',i===target)})}for(let i=0;i<9;i++){const b=button('·',()=>{if(i===target){hits++;next()}});b.className='tile';buttons.push(b);grid.append(b)}arena.append(grid);next();const deadline=Date.now()+15000;function tick(){let s=Math.ceil((deadline-Date.now())/1000);if(s<=0){finish(id,hits*10);return}$('gameInfo').textContent=s+' seconds · '+hits+' hits';later(tick,100)}tick()}
 if(id==='memory'){const cards=['🌙','⚡','👑','🎮','💎','🚀'].flatMap(x=>[x,x]);for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}let first=-1,locked=false,pairs=0,turns=0;const grid=document.createElement('div');grid.className='tiles';const buttons=cards.map((symbol,i)=>{const b=button('?',()=>{if(locked||b.disabled||i===first)return;b.textContent=symbol;if(first===-1){first=i;return}turns++;const a=first;first=-1;if(cards[a]===symbol){buttons[a].disabled=b.disabled=true;pairs++;if(pairs===6){finish(id,Math.max(60,240-turns*10));return}}else{locked=true;later(()=>{buttons[a].textContent=b.textContent='?';locked=false},650)}$('gameInfo').textContent=pairs+'/6 pairs · '+turns+' attempts'});b.className='tile';grid.append(b);return b});$('gameInfo').textContent='Find all six pairs.';arena.append(grid)}}
 document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>start(b.dataset.game));$('close').onclick=()=>{stop();$('play').hidden=true};
-$('login').onclick=async()=>{const b=$('login');b.disabled=true;try{if(!window.Pi)throw Error('Pi SDK unavailable. Open the registered app in Pi Browser or Pi Sandbox.');Pi.init({version:'2.0',sandbox:true});const auth=await Pi.authenticate(['username'],()=>{});const r=await fetch('/api/pi-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accessToken:auth.accessToken})});if(!r.ok)throw Error('Pi identity could not be verified. Check the registered Testnet URL and try again.');const user=await r.json();$('status').textContent='Verified Pi session: '+user.username+' · local game data';b.textContent='Signed in';return}catch(e){$('status').textContent=e.message||'Pi sign-in failed. Guest games remain available.'}finally{b.disabled=b.textContent==='Signed in'}};render();
-</script></body></html>
+$('login').onclick = async () => {
+  const b = $('login');
+  b.disabled = true;
+  let stage = 'SDK';
+  try {
+    $('status').textContent = 'Connecting to Pi...';
+
+    if (!window.Pi)
+      throw Error('Pi SDK unavailable');
+
+    Pi.init({version:'2.0', sandbox:true});
+
+    stage = 'Pi authentication';
+
+    let timer;
+    const auth = await Promise.race([
+      Pi.authenticate(['username'], () => {}),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(Error('Pi connection timeout'));
+        }, 30000);
+      })
+    ]).finally(() => clearTimeout(timer));
+
+    stage = 'Server verification';
+    $('status').textContent = 'Verifying account...';
+
+    const r = await fetch('/api/pi-auth', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        accessToken: auth.accessToken
+      }),
+      signal: AbortSignal.timeout(25000)
+    });
+
+    const user = await r.json();
+
+    if (!r.ok)
+      throw Error(user.error || 'Verification failed');
+
+    $('status').textContent =
+      'Welcome ' + user.username;
+
+    b.textContent = 'Signed in';
+
+  } catch(e) {
+    $('status').textContent =
+      stage + ': ' + e.message;
+  } finally {
+    b.disabled = b.textContent === 'Signed in';
+  }
+};
+render();
