@@ -31,7 +31,7 @@ $('login').onclick = async () => {
     if (!window.Pi)
       throw Error('Pi SDK unavailable');
 
-    Pi.init({version:'2.0', sandbox:true});
+    Pi.init({version:'2.0', sandbox:false});
 
     stage = 'Pi authentication';
 
