@@ -129,6 +129,36 @@ async function refreshGlobalScores() {
 }
 
 refreshGlobalScores();
+  const originalFinish = finish;
+
+finish = function(id, score) {
+  originalFinish(id, score);
+  saveOnlineScore(id, score);
+};
+
+async function saveOnlineScore(game, score) {
+  if (!window.volepiAccessToken) return;
+
+  try {
+    const r = await fetch('/api/scores', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        accessToken: window.volepiAccessToken,
+        game,
+        score
+      })
+    });
+
+    if (!r.ok) throw Error('Score not saved');
+
+    await refreshGlobalScores();
+  } catch (e) {
+    console.warn('Online score could not be saved');
+  }
+}
 </script>
 </body>
 </html>
