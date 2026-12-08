@@ -82,4 +82,96 @@ function kick(){if(mode!=='ready')return;let s=settings();mode='flight';flight={
 function frame(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;clock+=dt;keeper=Math.sin(clock*(1.05+level*.16))*2.6;if(mode==='flight'){let f=flight;f.t=Math.min(1,f.t+dt*(.75+f.s.p*.78));if(f.t>=wallZ/goalZ&&!f.checked){f.checked=true;let w=coord(f.s,wallZ/goalZ);if(w.y<1.81&&walls().some(d=>Math.abs(d.x-w.x)<.37)){f.t=wallZ/goalZ;finish('BARAJ!');}}if(mode==='flight'&&f.t>=1){let p=coord(f.s,1);if(f.s.p<.44)finish('ZAYIF ŞUT!');else if(Math.abs(p.x)>3.53||p.y>2.39)finish('AUT!');else if(Math.abs(p.x-keeper)<.62+level*.025&&p.y<1.95)finish('KALECİ KURTARDI!');else finish('GOL!')}}draw();requestAnimationFrame(frame)}
 function aimAt(e){if(mode!=='ready')return;let r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H,s=project(0,0,goalZ);if(Math.abs(px-W/2)>75||py<s.y-55||py>s.y+20)return;$('aim').value=clamp(Math.round((px-W/2)/(49*s.s)/3.45*100),-100,100);$('height').value=clamp(Math.round((s.y-py)/(49*s.s)/2.55*100),15,100);update()}
 controls.forEach(k=>$(k).addEventListener('input',update));c.addEventListener('pointerdown',aimAt);$('shoot').addEventListener('click',kick);$('sound').addEventListener('click',()=>{sound=!sound;$('sound').textContent=sound?'🔊':'🔇';$('sound').setAttribute('aria-pressed',sound)});$('restart').addEventListener('click',()=>{clearTimeout(timeout);countedMatch=false;countedDay='';level=1;score=0;lives=5;mode='ready';flight=null;$('message').textContent='Barajı aş, kaleciyi geç!';update()});update();requestAnimationFrame(frame);
+let footballToken = null;
+
+const onlineButton = document.createElement('button');
+onlineButton.textContent = 'Pi ile skor kaydını aç';
+onlineButton.style.margin = '12px';
+
+const onlineStatus = document.createElement('p');
+onlineStatus.textContent = 'Çevrimiçi skor: Kapalı';
+
+document.body.append(onlineButton, onlineStatus);
+
+const piScript = document.createElement('script');
+piScript.src = 'https://sdk.minepi.com/pi-sdk.js';
+
+onlineButton.disabled = true;
+
+piScript.onload = () => {
+  onlineButton.disabled = false;
+};
+
+piScript.onerror = () => {
+  onlineStatus.textContent = 'Pi SDK yüklenemedi';
+};
+
+document.head.append(piScript);
+
+onlineButton.onclick = async () => {
+  onlineButton.disabled = true;
+
+  try {
+    Pi.init({version: '2.0', sandbox: false});
+
+    const auth = await Pi.authenticate(
+      ['username'], () => {}
+    );
+
+    const r = await fetch('/api/pi-auth', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        accessToken: auth.accessToken
+      })
+    });
+
+    const user = await r.json();
+
+    if (!r.ok || !user.registered)
+      throw Error('Registration failed');
+
+    footballToken = auth.accessToken;
+    onlineStatus.textContent = 'Hoş geldin ' + user.username;
+    onlineButton.textContent = 'Pi bağlantısı aktif';
+
+  } catch (e) {
+    onlineStatus.textContent = 'Pi bağlantısı başarısız';
+    onlineButton.disabled = false;
+  }
+};
+
+const originalFootballFinish = finish;
+
+finish = function(result) {
+  const previousScore = score;
+  originalFootballFinish(result);
+
+  if (score > previousScore && footballToken) {
+    saveFootballScore(score * 10);
+  }
+};
+
+async function saveFootballScore(points) {
+  try {
+    const r = await fetch('/api/scores', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        accessToken: footballToken,
+        game: 'freeKick',
+        score: points
+      })
+    });
+
+    if (!r.ok) throw Error();
+
+    onlineStatus.textContent =
+      'Online skor gönderildi: ' + points;
+
+  } catch (e) {
+    onlineStatus.textContent =
+      'Online skor gönderilemedi';
+  }
+}
 </script></body></html>
