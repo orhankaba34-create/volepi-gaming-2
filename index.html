@@ -86,7 +86,49 @@ $('login').onclick = async () => {
   }
 };
 render();
+const globalPanel = document.createElement('section');
+globalPanel.className = 'panel';
+globalPanel.innerHTML = `
+<h2>🏆 Global Ranking</h2>
+<p class="muted">Experimental scores · No monetary rewards</p>
+<div id="globalScores"></div>
+`;
+document.querySelector('footer').before(globalPanel);
 
+async function refreshGlobalScores() {
+  const box = document.getElementById('globalScores');
+  box.replaceChildren();
+
+  for (const [id, name] of Object.entries({
+    reaction: 'Reaction Rush',
+    hunt: 'Gold Hunt',
+    memory: 'Memory Match',
+    freeKick: 'Vole Free Kick'
+  })) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.textContent = name;
+    const result = document.createElement('strong');
+    result.textContent = 'Loading...';
+    row.append(result);
+    box.append(row);
+
+    try {
+      const r = await fetch('/api/scores?game=' + id);
+      const data = await r.json();
+
+      if (!r.ok) throw Error();
+
+      result.textContent = data.players.length
+        ? data.players[0].score + ' points'
+        : 'No scores yet';
+    } catch (e) {
+      result.textContent = 'Unavailable';
+    }
+  }
+}
+
+refreshGlobalScores();
 </script>
 </body>
 </html>
