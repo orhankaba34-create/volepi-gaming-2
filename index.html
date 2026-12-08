@@ -77,7 +77,7 @@ $('login').onclick = async () => {
       'Welcome ' + user.username;
 
     b.textContent = 'Signed in';
-
+window.volepiAccessToken = auth.accessToken;
   } catch(e) {
     $('status').textContent =
       stage + ': ' + e.message;
