@@ -61,7 +61,8 @@ module.exports = async function(req, res) {
       username: user.username
     });
 
-  } catch {
+  } catch (err) {
+    console.error('VolePi auth:', err.name, err.cause?.code || '');
     return res.status(502).json({error: 'Service unavailable'});
   }
 };
