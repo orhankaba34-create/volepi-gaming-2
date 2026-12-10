@@ -197,7 +197,10 @@ p.to_address !== 'GCCOI3PKAHLMXIJJF65C4FXE7YMKVN5C4FLL3JKXDJYGKOO2F3TOIOBQ' ||
     console.error('TESTNET_PAYMENT_ERROR', {
       name: e?.name,
       status: e?.response?.status,
-      started: started
+      started: started,
+missingScope:
+  e?.response?.data?.error === 'missing_scope',
+httpMethod: e?.config?.method || null
     });
 
     return res.status(503).json({
