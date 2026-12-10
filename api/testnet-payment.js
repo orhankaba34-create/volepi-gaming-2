@@ -46,6 +46,7 @@ module.exports = async function(req, res) {
   if (req.method === 'GET') {
     return res.status(200).json({
       network: 'Pi Testnet',
+walletPreview: wallet.slice(0,5) + '...' + wallet.slice(-5),
       walletMatches: walletMatches,
 apiKeyConfigured: !!apiKey,
       walletSecretConfigured: /^S[A-Z2-7]{55}$/.test(seed),
