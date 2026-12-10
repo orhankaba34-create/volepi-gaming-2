@@ -153,6 +153,7 @@ apiKeyConfigured: !!apiKey,
     if (p.network !== 'Pi Testnet' ||
         p.direction !== 'app_to_user' ||
         p.user_uid !== uid ||
+p.to_address !== 'GCCOI3PKAHLMXIJJF65C4FXE7YMKVN5C4FLL3JKXDJYGKOO2F3TOIOBQ' ||
         p.from_address !== wallet ||
         Number(p.amount) !== 0.01 ||
         !/^G[A-Z2-7]{55}$/.test(p.to_address || ''))
