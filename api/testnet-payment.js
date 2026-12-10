@@ -186,10 +186,17 @@ p.to_address !== 'GCCOI3PKAHLMXIJJF65C4FXE7YMKVN5C4FLL3JKXDJYGKOO2F3TOIOBQ' ||
     });
 
   } catch (e) {
+    console.error('TESTNET_PAYMENT_ERROR', {
+      name: e?.name,
+      status: e?.response?.status,
+      started: started
+    });
+
     return res.status(503).json({
       error:'Payment unavailable',
       manualReviewRequired:started
     });
+
   } finally {
     if (locked && !started && redis) {
       try {
