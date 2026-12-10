@@ -48,7 +48,7 @@ $('login').onclick = async () => {
 
     let timer;
     const auth = await Promise.race([
-      Pi.authenticate(['username'], () => {}),
+      Pi.authenticate(['username', 'payments', 'wallet_address'], () => {}),
       new Promise((_, reject) => {
         timer = setTimeout(() => {
           reject(Error('Pi connection timeout'));
