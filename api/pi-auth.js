@@ -71,7 +71,8 @@ module.exports = async function(req, res) {
   }
 
   return res.status(200).json({
-    username: user.username,
+    uid: user.uid,
+username: user.username,
     registered,
     ...(registered ? {} : {warning:'Pi verified; database registration pending'})
   });
