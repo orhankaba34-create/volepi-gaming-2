@@ -8,11 +8,46 @@ module.exports = async function(req, res) {
   const seed = (process.env.PI_WALLET_SECRET || '').trim();
   const admin = (process.env.PI_TEST_ADMIN_KEY || '').trim();
   const wallet = (process.env.PI_TEST_WALLET_ADDRESS || '').trim();
+  let walletMatches = false;
 
+  try {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    const decode = s => {
+      let bits = '';
+      for (const c of s) {
+        const n = alphabet.indexOf(c);
+        if (n < 0) throw Error('Invalid key');
+        bits += n.toString(2).padStart(5, '0');
+      }
+      return Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2)));
+    };
+
+    const raw = decode(seed);
+    const address = decode(wallet);
+
+    if (raw.length === 35 && address.length === 35 &&
+        raw[0] === 144 && address[0] === 48) {
+      const privateKey = crypto.createPrivateKey({
+        key: Buffer.concat([
+          Buffer.from('302e020100300506032b657004220420', 'hex'),
+          raw.subarray(1, 33)
+        ]),
+        format: 'der',
+        type: 'pkcs8'
+      });
+
+      const publicKey = crypto.createPublicKey(privateKey)
+        .export({format:'der', type:'spki'})
+        .subarray(-32);
+
+      walletMatches = publicKey.equals(address.subarray(1, 33));
+    }
+  } catch {}
   if (req.method === 'GET') {
     return res.status(200).json({
       network: 'Pi Testnet',
-      apiKeyConfigured: !!apiKey,
+      walletMatches: walletMatches,
+apiKeyConfigured: !!apiKey,
       walletSecretConfigured: /^S[A-Z2-7]{55}$/.test(seed),
       adminConfigured: admin.length >= 24,
       walletConfigured: /^G[A-Z2-7]{55}$/.test(wallet)
@@ -31,8 +66,7 @@ module.exports = async function(req, res) {
       ))
     return res.status(403).json({error:'Admin required'});
 
-  if (!apiKey ||
-      !/^S[A-Z2-7]{55}$/.test(seed) ||
+  if (!walletMatches || !apiKey ||   !/^S[A-Z2-7]{55}$/.test(seed) ||
       !/^G[A-Z2-7]{55}$/.test(wallet))
     return res.status(503).json({error:'Configuration incomplete'});
 
