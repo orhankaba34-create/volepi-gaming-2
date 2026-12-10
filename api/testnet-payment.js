@@ -132,7 +132,10 @@ apiKeyConfigured: !!apiKey,
     const PiNetwork = sdk.default.default || sdk.default;
     const pi = new PiNetwork(apiKey, seed);
 
-    const pending = await pi.getIncompleteServerPayments();
+    const pendingResponse = await pi.getIncompleteServerPayments();
+const pending = Array.isArray(pendingResponse)
+  ? pendingResponse
+  : pendingResponse?.incomplete_server_payments;
 
     if (!Array.isArray(pending) || pending.length)
       return res.status(409).json({
