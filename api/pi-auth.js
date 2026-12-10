@@ -28,7 +28,14 @@ module.exports = async function(req, res) {
   } catch (e) {
     return res.status(502).json({error:'Pi verification unavailable'});
   }
+const walletScopeGranted =
+  Array.isArray(user.credentials?.scopes) &&
+  user.credentials.scopes.includes('wallet_address');
 
+console.info('VOLEPI_AUTH_CHECK', {
+  uid: user.uid,
+  walletScopeGranted
+});
   let registered = false;
 
   try {
