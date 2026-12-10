@@ -135,8 +135,13 @@ apiKeyConfigured: !!apiKey,
     const pending = await pi.getIncompleteServerPayments();
 
     if (!Array.isArray(pending) || pending.length)
-      return res.status(409).json({error:'Review pending payments'});
-
+      return res.status(409).json({
+  error: 'Review pending payments',
+  isArray: Array.isArray(pending),
+  pendingCount: Array.isArray(pending) ? pending.length : null,
+  responseType: typeof pending,
+  responseKeys: Object.keys(pending || {})
+});
     await redis('HSET',key,'status','creating');
     started = true;
 
