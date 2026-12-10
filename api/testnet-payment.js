@@ -194,6 +194,8 @@ p.to_address !== 'GCCOI3PKAHLMXIJJF65C4FXE7YMKVN5C4FLL3JKXDJYGKOO2F3TOIOBQ' ||
 
     return res.status(503).json({
       error:'Payment unavailable',
+errorType: e?.name || 'Unknown',
+httpStatus: e?.response?.status || null,
       manualReviewRequired:started
     });
 
