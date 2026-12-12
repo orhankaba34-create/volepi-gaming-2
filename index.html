@@ -160,5 +160,133 @@ async function saveOnlineScore(game, score) {
   }
 }
 </script>
+
+<script>
+const adPanel = document.createElement('section');
+adPanel.className = 'panel';
+adPanel.innerHTML = `
+<h2>🎁 Daily Rewards</h2>
+<p>Watch an ad and earn 50 Bonus XP!</p>
+<div class="row">
+<span>Bonus XP</span>
+<strong id="adXP">—</strong>
+</div>
+<div class="row">
+<span>Daily ads</span>
+<strong id="adCount">— / 5</strong>
+</div>
+<button id="watchAd" disabled>
+🎬 Watch Ad +50 XP
+</button>
+<p id="adStatus" class="muted">
+Sign in with Pi to unlock rewards.
+</p>
+`;
+
+document.querySelector('.hero').after(adPanel);
+
+const adButton = document.getElementById('watchAd');
+const adStatus = document.getElementById('adStatus');
+
+async function rewardRequest(action, adId) {
+  const r = await fetch('/api/ad-reward', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      accessToken: window.volepiAccessToken,
+      action,
+      adId
+    })
+  });
+
+  const data = await r.json();
+  if (!r.ok) throw Error(data.error || 'Reward unavailable');
+
+  document.getElementById('adXP').textContent = data.bonusXP;
+  document.getElementById('adCount').textContent =
+    data.watched + ' / ' + data.limit;
+
+  return data;
+}
+
+let adBusy = false;
+
+async function refreshAdRewards() {
+  if (!window.volepiAccessToken || adBusy) return;
+
+  adButton.disabled = true;
+
+  try {
+    const data = await rewardRequest('status');
+    adButton.disabled = data.watched >= data.limit;
+    adStatus.textContent = adButton.disabled
+      ? 'Daily limit reached.'
+      : 'Ready to earn Bonus XP!';
+  } catch(e) {
+    adStatus.textContent = e.message;
+  }
+}
+
+const previousLogin = document.getElementById('login').onclick;
+
+document.getElementById('login').onclick = async () => {
+  await previousLogin();
+  await refreshAdRewards();
+};
+
+adButton.onclick = async () => {
+  if (adBusy || !window.volepiAccessToken) return;
+
+  adBusy = true;
+  adButton.disabled = true;
+
+  try {
+    const status = await rewardRequest('status');
+
+    if (status.watched >= status.limit)
+      throw Error('Daily limit reached.');
+
+    if (!window.Pi || !Pi.Ads)
+      throw Error('Please update Pi Browser.');
+
+    adStatus.textContent = 'Loading advertisement...';
+
+    const ready = await Pi.Ads.isAdReady('rewarded');
+
+    if (!ready.ready) {
+      const loaded = await Pi.Ads.requestAd('rewarded');
+
+      if (loaded.result !== 'AD_LOADED')
+        throw Error('No ads available right now.');
+    }
+
+    const ad = await Pi.Ads.showAd('rewarded');
+
+    if (ad.result !== 'AD_REWARDED')
+      throw Error('Advertisement not completed.');
+
+    if (!ad.adId)
+      throw Error('Ad verification not available.');
+
+    const data = await rewardRequest('claim', ad.adId);
+
+    adStatus.textContent = data.rewarded
+      ? 'Congratulations! +50 Bonus XP!'
+      : 'Reward already claimed or limit reached.';
+
+  } catch(e) {
+    adStatus.textContent = e.message;
+  } finally {
+    adBusy = false;
+    try {
+      const data = await rewardRequest('status');
+      adButton.disabled = data.watched >= data.limit;
+    } catch(e) {
+      adButton.disabled = true;
+    }
+  }
+};
+</script>
+
 </body>
 </html>
