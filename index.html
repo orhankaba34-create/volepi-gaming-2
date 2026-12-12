@@ -261,7 +261,7 @@ adButton.onclick = async () => {
     }
 
     const ad = await Pi.Ads.showAd('rewarded');
-
+alert('Ad result: ' + ad.result + ' | Ad ID: ' + (ad.adId ? 'Available' : 'Missing'));
     if (ad.result !== 'AD_REWARDED')
       throw Error('Advertisement not completed.');
 
