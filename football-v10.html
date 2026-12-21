@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Vole Football V10</title>
+<style>
+body{margin:0;background:#101b29;color:white;font-family:Arial;overflow:hidden}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:0;right:0;text-align:center;pointer-events:none}
+h2{color:#e5c477;margin:5px}
+#status{font-size:13px}
+</style>
+<script type="importmap">
+{
+"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}
+}
+</script>
+</head>
+<body>
+<div id="hud">
+<h2>VOLE FOOTBALL V10</h2>
+<div id="status">3D futbolcu yükleniyor...</div>
+</div>
+<script type="module">
+import * as T from 'three';
+import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const status=document.getElementById('status');
+const scene=new T.Scene();
+scene.background=new T.Color(0x101b29);
+scene.fog=new T.Fog(0x101b29,25,90);
+
+const camera=new T.PerspectiveCamera(
+40,innerWidth/innerHeight,.1,150);
+camera.position.set(4,2.5,6);
+
+const renderer=new T.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.2;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new T.HemisphereLight(
+0xffffff,0x405d40,2));
+
+const light=new T.DirectionalLight(0xffffff,3);
+light.position.set(5,9,4);
+light.castShadow=true;
+light.shadow.mapSize.set(1024,1024);
+scene.add(light);
+
+const ground=new T.Mesh(
+new T.PlaneGeometry(100,100),
+new T.MeshStandardMaterial({
+color:0x246b37,roughness:1
+}));
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
+
+const controls=new OrbitControls(
+camera,renderer.domElement);
+controls.target.set(0,1,0);
+controls.enableDamping=true;
+controls.minDistance=2;
+controls.maxDistance=15;
+controls.maxPolarAngle=Math.PI/2-.05;
+controls.update();
+
+let mixer=null;
+const loader=new FBXLoader();
+
+loader.load('./football-player.fbx',
+model=>{
+const bounds=new T.Box3().setFromObject(model);
+const size=bounds.getSize(new T.Vector3());
+if(!Number.isFinite(size.y)||size.y<=0){
+status.textContent='Model boyutu geçersiz';
+return;
+}
+model.scale.multiplyScalar(1.85/size.y);
+model.updateMatrixWorld(true);
+
+const box=new T.Box3().setFromObject(model);
+const center=box.getCenter(new T.Vector3());
+model.position.x-=center.x;
+model.position.z-=center.z;
+model.position.y-=box.min.y;
+
+model.traverse(o=>{
+if(o.isMesh){
+o.castShadow=true;
+o.receiveShadow=true;
+}
+});
+
+scene.add(model);
+
+if(model.animations.length){
+mixer=new T.AnimationMixer(model);
+mixer.clipAction(model.animations[0]).play();
+status.textContent='3D FUTBOLCU • KOŞU ANİMASYONU AKTİF';
+}else{
+status.textContent='Model yüklendi • Animasyon bulunamadı';
+}
+},
+xhr=>{
+if(xhr.total){
+status.textContent='Yükleniyor: %'+
+Math.round(xhr.loaded/xhr.total*100);
+}
+},
+error=>{
+console.error(error);
+status.textContent='Model yüklenemedi. Dosya yolunu kontrol et.';
+});
+
+const clock=new T.Clock();
+function frame(){
+requestAnimationFrame(frame);
+const dt=Math.min(clock.getDelta(),.05);
+if(mixer)mixer.update(dt);
+controls.update();
+renderer.render(scene,camera);
+}
+frame();
+
+addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
