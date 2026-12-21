@@ -1,0 +1,429 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Vole Football 2027 - Professional V9</title>
+<style>
+body{margin:0;background:#08121e;color:white;font-family:Arial}
+#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center}
+h1{color:#e5c477;font-style:italic}
+</style>
+</head>
+<body>
+<div id="loading">
+<h1>VOLE FOOTBALL 2027</h1>
+<p>PROFESSIONAL EDITION V9</p>
+<p>Stadyum hazırlanıyor...</p>
+</div>
+<script>
+async function boot(){
+try{
+const response=await fetch('./football-v6.html',{cache:'no-store'});
+if(!response.ok)throw new Error('V6 bulunamadı');
+let html=await response.text();
+
+function rep(a,b){
+if(!html.includes(a))throw new Error('Kod eşleşmedi: '+a.slice(0,60));
+html=html.replace(a,b);
+}
+
+rep('WORLD / 05','PROFESSIONAL / 09');
+
+rep('new T.Vector3(dx,0,dz)',
+'new T.Vector3(dz,0,-dx)');
+
+rep('new T.Vector3(joy.x,0,joy.z)',
+'new T.Vector3(joy.z,0,-joy.x)');
+
+rep('T.MathUtils.clamp(joy.x*3,-3,3)',
+'T.MathUtils.clamp(-joy.z*3,-3,3)');
+
+rep(
+'camera.position.lerp(new T.Vector3(focus.x,innerWidth<innerHeight?37:29,focus.z+23),.06);camera.lookAt(focus.x,0,focus.z-4);',
+`camera.position.lerp(new T.Vector3(
+focus.x*.35+(innerWidth<innerHeight?48:35),
+innerWidth<innerHeight?39:25,
+focus.z+7),.065);
+camera.lookAt(focus.x*.55,0,focus.z);
+drawRadar();
+playerLabel.textContent=rosters[homeId][active.i].toUpperCase();`
+);
+
+rep(
+'p.shirt.color.setHex(colors[s?awayId:homeId]);',
+`p.shirt.color.setHex(p.i===0?
+(s?0xffc022:0x20ce8b):
+s?0xececec:colors[homeId]);
+if(s&&homeId===4&&p.i!==0)
+p.shirt.color.setHex(0x2255cc);`
+);
+
+rep(
+'new T.CapsuleGeometry(.24,.42,5,12)',
+'new T.CapsuleGeometry(.205,.48,6,16)'
+);
+
+rep(
+'new T.SphereGeometry(.135,16,12)',
+'new T.SphereGeometry(.115,20,16)'
+);
+
+rep(
+'new T.BoxGeometry(.55,.28,.36)',
+'new T.BoxGeometry(.44,.26,.30)'
+);
+
+rep(
+'const legs=[],arms=[];',
+`
+const skinColors=[0xd5a17b,0x9b6748,0xe4b798,0x70452f];
+g.children[1].material=mat(skinColors[i%4]);
+
+const nc=document.createElement('canvas');
+nc.width=128;nc.height=128;
+const nx=nc.getContext('2d');
+nx.clearRect(0,0,128,128);
+nx.fillStyle='#ffffff';
+nx.textAlign='center';
+nx.font='bold 72px Arial';
+nx.strokeStyle='#18202c';
+nx.lineWidth=5;
+nx.strokeText(String(i+1),64,90);
+nx.fillText(String(i+1),64,90);
+
+const number=new T.Mesh(
+new T.PlaneGeometry(.32,.34),
+new T.MeshBasicMaterial({
+map:new T.CanvasTexture(nc),
+transparent:true,
+depthWrite:false
+}));
+number.position.set(0,1.20,-.215);
+number.rotation.y=Math.PI;
+g.add(number);
+
+const legs=[],arms=[];`
+);
+
+rep(
+'scene.add(g);return {g,shirt,legs,arms,side,i,home:',
+'g.scale.set(1.16,1.16,1.16);scene.add(g);return {g,shirt,legs,arms,side,i,home:'
+);
+
+rep(
+'const ball=new T.Mesh(new T.SphereGeometry(.23,16,12),mat(0xffffff));',
+`
+const bc=document.createElement('canvas');
+bc.width=512;bc.height=256;
+const bx=bc.getContext('2d');
+bx.fillStyle='#f7f7f7';
+bx.fillRect(0,0,512,256);
+for(let y=0;y<4;y++){
+for(let x=0;x<8;x++){
+bx.beginPath();
+for(let k=0;k<5;k++){
+const a=k*Math.PI*2/5;
+const px=x*70+(y%2)*35+Math.cos(a)*17;
+const py=y*72+Math.sin(a)*17;
+if(k===0)bx.moveTo(px,py);
+else bx.lineTo(px,py);
+}
+bx.closePath();
+bx.fillStyle='#172332';
+bx.fill();
+}}
+const ball=new T.Mesh(
+new T.SphereGeometry(.23,24,20),
+new T.MeshStandardMaterial({
+map:new T.CanvasTexture(bc),
+roughness:.65
+}));`
+);
+
+rep(
+'vel.set(0,0,0);lock=.5',
+'vel.set(0,0,0);verticalSpeed=0;lock=.5'
+);
+
+rep(
+'owner=null;lock=.35',
+'owner=null;verticalSpeed=0;lock=.35'
+);
+
+rep(
+'23+power*24);say',
+'23+power*24);verticalSpeed=2+power*4;say'
+);
+
+rep(
+'if(owner.side===1&&ai===0&&a.z>26)',
+'if(owner.side===1&&ai===0&&a.z>29)'
+);
+
+rep(
+'27);ai=2}else if(lock===0)',
+`29);verticalSpeed=3.2;ai=2}
+else if(owner.side===1&&owner.i!==0&&ai===0){
+const passer=owner;
+const pressure=teams[0].some(p=>
+flat(p.g.position,a)<5);
+const options=teams[1].filter(p=>
+p!==passer&&p.i!==0&&
+flat(p.g.position,a)<28&&
+flat(p.g.position,a)>5&&
+p.g.position.z>a.z-3);
+if(options.length&&(pressure||Math.random()<.55)){
+options.sort((p,q)=>{
+const rank=r=>r.g.position.z*.6-
+flat(r.g.position,a)*.25+
+Math.min(...teams[0].map(h=>
+flat(h.g.position,r.g.position)));
+return rank(q)-rank(p);
+});
+kick(options[0].g.position,23);
+ai=1.8;
+}else ai=.65;
+}else if(lock===0)`
+);
+
+rep(
+'ball.position.addScaledVector(vel,dt);',
+`ball.position.addScaledVector(vel,dt);
+verticalSpeed-=9.81*dt;
+ball.position.y+=verticalSpeed*dt;
+if(ball.position.y<.23){
+ball.position.y=.23;
+verticalSpeed=Math.abs(verticalSpeed)>.9?
+-verticalSpeed*.32:0;
+}
+ball.rotation.x+=vel.z*dt/.23;
+ball.rotation.z-=vel.x*dt/.23;
+
+for(const keeper of [teams[0][0],teams[1][0]]){
+const kp=keeper.g.position;
+if(!owner&&lock===0&&
+flat(kp,ball.position)<1.9&&
+ball.position.y<2.1){
+const toward=keeper.side?vel.z<0:vel.z>0;
+if(toward){
+owner=keeper;
+vel.set(0,0,0);
+verticalSpeed=0;
+keeper.arms.forEach(a=>a.rotation.x=-1.3);
+lock=1;
+keeperRelease=performance.now()+850;
+say('KALECİ KURTARDI!');
+}
+}
+}
+`
+);
+
+rep(
+'if(Math.abs(ball.position.z)>50&&Math.abs(ball.position.x)<3.66)',
+'if(!owner&&Math.abs(ball.position.z)>50&&Math.abs(ball.position.x)<3.66&&ball.position.y<2.27)'
+);
+
+rep(
+'if(flat(p.g.position,ball.position)<1.25)',
+'if(ball.position.y<.85&&flat(p.g.position,ball.position)<1.25)'
+);
+
+rep(
+'if(owner){const a=owner.g.position;',
+`if(owner&&owner.i===0&&performance.now()>keeperRelease){
+const k=owner;
+const choices=teams[k.side].filter(p=>p.i>0);
+choices.sort((p,q)=>flat(p.g.position,k.g.position)-flat(q.g.position,k.g.position));
+kick(choices[0].g.position,24);
+}
+if(owner){const a=owner.g.position;`
+);
+
+rep(
+"$('notice').textContent=owner?.side===0?",
+"$('notice').textContent=performance.now()<feedbackUntil?feedback:owner?.side===0?"
+);
+
+rep(
+'function frame(){',
+`
+let verticalSpeed=0,keeperRelease=0;
+
+renderer.setClearColor(0x101b2b);
+scene.background=new T.Color(0x101b2b);
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+
+// Profesyonel çim dokusu
+const grass=document.createElement('canvas');
+grass.width=256;grass.height=256;
+const gc=grass.getContext('2d');
+gc.fillStyle='#ffffff';
+gc.fillRect(0,0,256,256);
+for(let i=0;i<24000;i++){
+const shade=150+Math.floor(Math.random()*105);
+gc.fillStyle='rgb('+shade+','+shade+','+shade+')';
+gc.fillRect(Math.random()*256,Math.random()*256,1,3);
+}
+const gt=new T.CanvasTexture(grass);
+gt.wrapS=gt.wrapT=T.RepeatWrapping;
+gt.repeat.set(16,3);
+gt.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+
+for(const c of [0x287c39,0x318c43]){
+mat(c).map=gt;
+mat(c).needsUpdate=true;
+}
+
+// Kale ağları
+for(const s of [-1,1]){
+const pts=[];
+function net(x,y,z,a,b,c){
+pts.push(x,y,z,a,b,c);
+}
+for(let x=-3.6;x<=3.61;x+=.25){
+net(x,0,s*52,x,2.5,s*52);
+net(x,2.5,s*50,x,2.5,s*52);
+}
+for(let y=0;y<=2.51;y+=.25){
+net(-3.66,y,s*52,3.66,y,s*52);
+for(const x of [-3.66,3.66]){
+net(x,y,s*50,x,y,s*52);
+}
+}
+const ng=new T.BufferGeometry();
+ng.setAttribute('position',
+new T.Float32BufferAttribute(pts,3));
+scene.add(new T.LineSegments(ng,
+new T.LineBasicMaterial({
+color:0xe3edf5,transparent:true,opacity:.6
+})));
+}
+
+// Stadyum reklam panoları
+const ac=document.createElement('canvas');
+ac.width=512;ac.height=96;
+const ax=ac.getContext('2d');
+ax.fillStyle='#101c36';
+ax.fillRect(0,0,512,96);
+ax.fillStyle='#e5c477';
+ax.font='bold italic 44px Arial';
+ax.textAlign='center';
+ax.fillText('VOLE FOOTBALL',256,63);
+const adMaterial=new T.MeshBasicMaterial({
+map:new T.CanvasTexture(ac),
+side:T.DoubleSide
+});
+for(const s of [-1,1]){
+for(let i=0;i<16;i++){
+const b=new T.Mesh(
+new T.PlaneGeometry(5.8,1.1),
+adMaterial);
+b.position.set(s*33,.65,-45+i*6);
+b.rotation.y=Math.PI/2;
+scene.add(b);
+}
+}
+
+// Stadyum projektörleri
+const lampMat=new T.MeshBasicMaterial({
+color:0xffffee
+});
+for(const x of [-40,40]){
+for(const z of [-55,55]){
+box(.65,16,.65,0x8997a6,x,8,z);
+box(5,2,.5,0x52657a,x,16,z);
+for(let i=0;i<5;i++){
+const lamp=new T.Mesh(
+new T.BoxGeometry(.7,.65,.65),
+lampMat);
+lamp.position.set(x-1.6+i*.8,16,z);
+scene.add(lamp);
+}
+}
+}
+
+// Radar
+const radar=document.createElement('canvas');
+radar.width=200;
+radar.height=120;
+radar.style.cssText='position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:105px;height:63px;border:1px solid #ffffff88;border-radius:4px;pointer-events:none';
+document.body.appendChild(radar);
+const rc=radar.getContext('2d');
+
+const playerLabel=document.createElement('div');
+playerLabel.style.cssText='position:fixed;bottom:77px;left:50%;transform:translateX(-50%);background:#091827ee;color:white;padding:5px 15px;border-bottom:2px solid #e5c477;font-size:12px;pointer-events:none';
+document.body.appendChild(playerLabel);
+
+function drawRadar(){
+rc.fillStyle='#153d30';
+rc.fillRect(0,0,200,120);
+rc.strokeStyle='#ffffff88';
+rc.strokeRect(5,5,190,110);
+rc.beginPath();
+rc.moveTo(100,5);
+rc.lineTo(100,115);
+rc.stroke();
+rc.beginPath();
+rc.arc(100,60,17,0,Math.PI*2);
+rc.stroke();
+function dot(x,z,color,r){
+rc.fillStyle=color;
+rc.beginPath();
+rc.arc(100-z*1.85,60-x*1.65,r,0,Math.PI*2);
+rc.fill();
+}
+for(const p of teams.flat()){
+dot(p.g.position.x,p.g.position.z,
+p===active?'#ffff00':p.side?'#ffffff':'#ff4040',
+p===active?4:2.7);
+}
+dot(ball.position.x,ball.position.z,'#ffce55',3);
+}
+
+function frame(){`
+);
+
+rep(
+'const dt=Math.min(.04,clock.getDelta());',
+`const dt=Math.min(.04,clock.getDelta());
+radar.style.display=running?'block':'none';
+playerLabel.style.display=running?'block':'none';`
+);
+
+html=html.replace('</style>',`
+#controls button{
+border-radius:50%;
+width:60px;height:60px;
+font-size:12px;
+background:#102b47bb;
+border:2px solid #ffffff77;
+}
+#shoot{background:#a33436bb!important}
+#pass{background:#245a91bb!important}
+#pad{background:#102b4055}
+#score{
+background:#081526ee;
+border-bottom:3px solid #e5c477;
+font-size:14px;
+letter-spacing:1px;
+}
+#notice{font-size:11px}
+</style>`);
+
+document.open();
+document.write(html);
+document.close();
+
+}catch(e){
+document.getElementById('loading').textContent=
+'Yükleme hatası: '+e.message;
+}
+}
+boot();
+</script>
+</body>
+</html>
