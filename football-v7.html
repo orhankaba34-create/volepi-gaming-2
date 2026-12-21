@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Vole Football 2027 V7</title>
+<style>
+body{margin:0;background:#081421;color:white;font:16px Arial}
+#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center}
+h1{color:#e5c477;font-style:italic}
+</style>
+</head>
+<body>
+<div id="loading">
+<h1>VOLE FOOTBALL 2027</h1>
+<p>Stadyum hazırlanıyor...</p>
+</div>
+<script>
+async function boot(){
+try{
+const response=await fetch('./football-v6.html',{cache:'no-store'});
+if(!response.ok)throw new Error('V6 bulunamadı');
+let html=await response.text();
+
+function replace(oldCode,newCode){
+if(!html.includes(oldCode)){
+throw new Error('V6 kodu eşleşmedi: '+oldCode.slice(0,60));
+}
+html=html.replace(oldCode,newCode);
+}
+
+replace(
+'camera.position.lerp(new T.Vector3(focus.x,innerWidth<innerHeight?37:29,focus.z+23),.06);camera.lookAt(focus.x,0,focus.z-4);',
+`camera.position.lerp(new T.Vector3(
+innerWidth<innerHeight?85:57,
+innerWidth<innerHeight?65:36,
+focus.z*.75+10
+),.055);
+camera.lookAt(focus.x*.15,0,focus.z*.75);
+updateRadar();
+updatePlayerName();`
+);
+
+replace(
+'new T.Vector3(dx,0,dz)',
+'new T.Vector3(-dz,0,dx)'
+);
+
+replace(
+'new T.Vector3(joy.x,0,joy.z)',
+'new T.Vector3(-joy.z,0,joy.x)'
+);
+
+replace(
+'new T.Vector3(T.MathUtils.clamp(joy.x*3,-3,3),0,-53)',
+'new T.Vector3(T.MathUtils.clamp(-joy.z*3,-3,3),0,-53)'
+);
+
+replace(
+'p.shirt.color.setHex(colors[s?awayId:homeId]);',
+`p.shirt.color.setHex(
+p.i===0?(s?0xffb522:0x30d6a0):
+s?(new T.Color(colors[homeId]).distanceTo?
+colors[awayId]:
+([0,1,3,6].includes(homeId)&&[0,1,3,6].includes(awayId)?0xf5f5f5:
+homeId===4?0x2259bc:colors[awayId])):
+colors[homeId]);`
+);
+
+replace(
+'function frame(){',
+`const radar=document.createElement('canvas');
+radar.width=200;
+radar.height=120;
+radar.style.cssText='position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:110px;height:66px;background:#102f25cc;border:1px solid #ffffff88;border-radius:5px;pointer-events:none';
+document.body.appendChild(radar);
+const rc=radar.getContext('2d');
+
+const playerName=document.createElement('div');
+playerName.style.cssText='position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#09182ddd;padding:5px 12px;border-bottom:2px solid #e5c477;font-size:12px;pointer-events:none';
+document.body.appendChild(playerName);
+
+function updatePlayerName(){
+playerName.style.display=running?'block':'none';
+playerName.textContent=(active.i+1)+' • '+rosters[homeId][active.i];
+}
+
+function updateRadar(){
+radar.style.display=running?'block':'none';
+rc.clearRect(0,0,200,120);
+rc.fillStyle='#245c39';
+rc.fillRect(0,0,200,120);
+rc.strokeStyle='#ffffff99';
+rc.strokeRect(5,5,190,110);
+rc.beginPath();
+rc.moveTo(100,5);
+rc.lineTo(100,115);
+rc.stroke();
+rc.beginPath();
+rc.arc(100,60,17,0,Math.PI*2);
+rc.stroke();
+
+function dot(x,z,color,r){
+rc.fillStyle=color;
+rc.beginPath();
+rc.arc(100+z*1.85,60-x*1.65,r,0,Math.PI*2);
+rc.fill();
+}
+
+for(const p of teams.flat()){
+dot(p.g.position.x,p.g.position.z,
+p===active?'#ffff00':p.side?'#ffffff':'#ff4545',
+p===active?4:2.8);
+}
+dot(ball.position.x,ball.position.z,'#ffca48',3);
+}
+
+for(let i=0;i<18;i++){
+for(const side of [-1,1]){
+const board=box(.2,.9,5.2,
+i%2?0x18334f:0x15243a,
+side*33,.45,-47+i*5.5);
+}
+}
+
+function frame(){`
+);
+
+replace(
+"$('notice').textContent=owner?.side===0?",
+"$('notice').textContent=performance.now()<feedbackUntil?feedback:owner?.side===0?"
+);
+
+html=html.replace(
+'</style>',
+`#controls button{
+border-radius:50%;
+width:58px;
+height:58px;
+background:#132c48bb;
+border:2px solid #b9d4eb88;
+font-size:12px;
+}
+#shoot{
+background:#9a3839bb!important;
+}
+#pass{
+background:#245c91bb!important;
+}
+#pad{
+background:#102b4055;
+}
+#score{
+background:#091422ee;
+border-bottom:3px solid #e5c477;
+letter-spacing:1px;
+}
+</style>`
+);
+
+document.open();
+document.write(html);
+document.close();
+
+}catch(error){
+document.getElementById('loading').textContent=
+'Oyun yüklenemedi: '+error.message;
+}
+}
+boot();
+</script>
+</body>
+</html>
